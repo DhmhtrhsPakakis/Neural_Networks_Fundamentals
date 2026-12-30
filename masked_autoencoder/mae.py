@@ -329,7 +329,7 @@ class MaskedAutoencoderViT(nn.Module):
         self.dec_blocks = nn.ModuleList([TransformerBlock(embed_dim=dec_dim,num_heads=dec_heads,mlp_ratio=mlp_ratio) for _ in range(dec_depth)])
         # Normalization
         self.dec_norm = nn.LayerNorm(dec_dim)
-        # Final Prediction
+        # Final Prediction 
         self.decoder_pred = nn.Linear(dec_dim,self.patch_dim)
 
     def forward_encoder(self,images:torch.Tensor,mask_ratio:float = 0.75):
