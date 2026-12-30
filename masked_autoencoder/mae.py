@@ -334,7 +334,7 @@ class MaskedAutoencoderViT(nn.Module):
 
     def forward_encoder(self,images:torch.Tensor,mask_ratio:float = 0.75):
 
-        # Linear Projection for patch dimension
+        # Linear Projection for patch dimensions
         patch_embeddings = self.patch_embed(images=images)  # (B,64,enc_dim)
         # Add positional embedding
         patch_embeddings = patch_embeddings + self.pos_embed_enc    # (B,64,enc_dim)
