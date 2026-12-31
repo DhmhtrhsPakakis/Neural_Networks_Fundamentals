@@ -1,106 +1,98 @@
-# Exploring the Neural Networks Fundamentals with SVHN Image Classification
+# Neural Networks Fundamentals — Empirical Studies on SVHN
 
-A comprehensive empirical study of Multi-Layer Perceptrons (MLPs) on the **Street View House Numbers (SVHN)** dataset. This project spans the entire deep learning workflow: from benchmarking classical distance-based baselines and building a mathematically verified MLP from scratch in NumPy, to designing a leak-free 5-fold cross-validation hyperparameter tuning pipeline, training an optimized PyTorch MLP, and testing its robustness under label poisoning.
+A collection of three hands-on machine learning and deep learning projects built around the **Street View House Numbers (SVHN)** dataset. Rather than treating models as black boxes, each study starts with classical baselines, verifies core algorithms from scratch, runs controlled experiments, and documents the findings in a dedicated report.
 
-> **Full Technical Report:** For complete mathematical derivations, methodology, plots, and in-depth analysis of all experiments, see [`neural_networks_report.pdf`](./neural_networks_report.pdf).
+Together, the repository covers three distinct problems on the same real-world image dataset:
+1. **Multi-Class Classification** with Multi-Layer Perceptrons (MLPs)
+2. **Imbalanced Binary Classification** with Support Vector Machines (SVMs)
+3. **Unsupervised Image Reconstruction** with Masked Autoencoders (MAEs)
 
 ---
 
-## Dataset Overview
+## Dataset
 
-The **SVHN** dataset consists of $32 \times 32$ RGB street-view digit images across $10$ classes (`0`–`9`), characterized by real-world noise (varying illumination, motion blur, diverse fonts, and distracting adjacent digits) and natural class imbalance:
+All three projects use **SVHN** ($32 \times 32$ RGB street-view house numbers, digits `0`–`9`), consisting of **73,257 training images** and **26,032 test images**. SVHN is a realistic, noisy benchmark featuring varied lighting, inverted contrast (dark digits on light backgrounds and vice versa), motion blur, crowding from neighboring digits, and natural class imbalance.
 
-* **Full Training Set:** $73,257$ images (imbalanced)
-* **Official Test Set:** $26,032$ images (imbalanced)
-* **Feature Representations Evaluated:**
-  1. **Flattened Pixels:** Standardized raw pixel vectors ($D = 3072$)
-  2. **PCA:** Principal Component Analysis retaining $95\%$ variance ($D = 53$–$54$)
-  3. **ResNet18 Embeddings:** Pretrained CNN feature vectors ($D = 512$, standardized)
+---
+
+## Projects at a Glance
+
+| Project | Task | Core Models Studied | Key Highlight | Report |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Multi-Layer Perceptrons** | 10-class digit classification | k-NN, NCC, Scratch NumPy MLP, PyTorch MLP | Tuned MLP reaches **79.56% Test Macro F1** (vs. 42.11% best baseline) and stays resilient up to 60% label noise | [`mlp_doc.pdf`](./Multi_layer_perceptron/mlp_doc.pdf) |
+| **2. Support Vector Machines** | Imbalanced binary classification (`1` vs. `8`) | Scratch Dual SVM, Linear / RBF / Poly SVMs, Hinge-Loss MLP | Non-linear kernels & MLP surpass **97.4% Test AUROC** and **92.4% Test Macro F1**, while linear models collapse | [`svc_doc.pdf`](./svm/svc_doc.pdf) |
+| **3. Masked Autoencoders** | 75% masked image reconstruction | Linear PCA (90% / 95%), From-Scratch ViT-based MAE | Best MAE lifts frozen MLP recognition from **19.95%** (masked) to **70.41% Test Macro F1** using only 25% of the image | [`maskedautoencoder_doc.pdf`](./masked_autoencoder/maskedautoencoder_doc.pdf) |
+
+---
+
+## What You Will Find in This Repository
+
+### 1. Multi-Layer Perceptrons (`Multi_layer_perceptron/`)
+Explores how feedforward neural networks learn and generalize on noisy multi-class image data:
+- **Baselines & Feature Representations:** Compares raw pixels, PCA features, and pretrained ResNet18 embeddings across distance-based classifiers (NCC, 1-NN, 3-NN).
+- **From-Scratch Implementation & Fundamentals:** Builds an MLP from scratch in NumPy, verifies backpropagation with numerical gradient checking, studies weight initialization strategies, and tests network capacity (Universal Approximation Theorem).
+- **Tuning & Final Model:** Runs a leak-free cross-validation search over features, architectures, and regularization, then trains an optimal MLP on the full imbalanced dataset.
+- **Label Poisoning:** Measures how the trained pipeline handles synthetic label noise from 0% up to 60% while evaluating on clean test images.
+
+### 2. Support Vector Machines (`svm/`)
+Studies margin-based classification on an imbalanced binary slice of SVHN (digit `1` vs. digit `8`, ~2.75:1 ratio):
+- **From-Scratch Verification:** Implements a custom dual-form SVM and verifies that its support vectors, bias term, and predictions match `scikit-learn`.
+- **Kernel Comparison:** Tunes and compares Linear, RBF, and Polynomial kernels against distance-based baselines and a Hinge-loss MLP.
+- **Handling Imbalance:** Studies post-hoc decision threshold calibration (Youden's Index) alongside qualitative error analysis showing why linear hyperplanes fail under contrast polarity flips.
+
+### 3. Masked Autoencoders (`masked_autoencoder/`)
+Moves from classification to self-supervised visual reconstruction, hiding 75% of each image at random and rebuilding the missing regions from the remaining 25%:
+- **From-Scratch MAE:** Implements an asymmetric Vision Transformer Masked Autoencoder from scratch and checks its geometry, gradient flow, and small-batch convergence before full training.
+- **Linear Baseline:** Benchmarks against Clean and Masked PCA (90% and 95% variance) to show where linear reconstruction breaks down.
+- **Focused Ablation Studies:** Runs five controlled studies testing encoder–decoder asymmetry, model width, patch size ($4 \times 4$ vs. $8 \times 8$), loss formulation, and a zero-retraining stress test on a solid central block mask.
+- **Semantic Evaluation:** Connects directly back to Project 1 by passing reconstructed test images through the frozen Optimal MLP to check whether reconstructed digits are actually readable—not just low in pixel error.
 
 ---
 
 ## Repository Structure
 
 ```text
-.
-├── neural_networks_report.pdf           # Full academic report with theory, plots & analysis
-├── src/
-│   ├── data_loader.py                   # SVHN loading, normalization, balanced & stratified subsampling
-│   ├── features.py                      # Flattening, PCA, and ResNet18 feature extraction
-│   ├── baselines.py                     # 1-NN, 3-NN, and Nearest Class Centroid evaluators
-│   ├── mlp.py                           # Custom NumPy MLPFromScratch + Gradient Checking
-│   ├── pytorch_mlp.py                   # PyTorch MLPClassifier (Adam, L2, SGDR, Class Weights, Checkpointing)
-│   └── grid_search.py                   # Leak-free 5-Fold Stratified CV Grid Search
-├── notebooks/
-│   ├── baselines.ipynb                  # Baseline benchmarking (1-NN, 3-NN, NCC) & dataset visualization
-│   ├── gradient_checking.ipynb          # Finite-difference validation of custom backpropagation
-│   ├── mlp_scratch_initialization.ipynb # Weight initialization study (Zeros, Random, Xavier, He, Optimal)
-│   ├── uat_studies.ipynb                # Universal Approximation Theorem & network capacity study
-│   ├── grid_search.ipynb                # 108-config 5-Fold CV hyperparameter & feature ablation study
-│   ├── optimal_mlp.ipynb                # Full-dataset Optimal MLP training, curves & qualitative analysis
-│   └── label_poisoning.ipynb            # Robustness evaluation under 0%–60% synthetic label noise
-
+Neural_Networks_Fundamentals/
+├── README.md
+├── Multi_layer_perceptron/
+│   ├── mlp_doc.pdf                      # Full MLP report
+│   ├── src/                             # Data loader, feature extraction, baselines, NumPy & PyTorch MLPs
+│   └── notebooks/                       # Baselines, gradient checking, init, UAT, grid search, optimal MLP, label noise
+├── svm/
+│   ├── svc_doc.pdf                      # Full SVM report
+│   └── svc.ipynb                        # Scratch SVM verification, kernel tuning, threshold calibration & analysis
+└── masked_autoencoder/
+    ├── maskedautoencoder_doc.pdf        # Full MAE report
+    ├── mae.py                           # From-scratch Vision Transformer MAE implementation
+    └── mae_svhn.ipynb                   # Verification, PCA baseline, frozen MLP evaluator, ablations & visual grids
 ```
-
-## Experiments
-
-### 1. Distance-Based Baseline Models (`baselines.ipynb`)
-Evaluated **Nearest Class Centroid (NCC)**, **1-Nearest Neighbor (1-NN)**, and **3-Nearest Neighbors (3-NN)** on the full imbalanced SVHN dataset using **Macro F1-Score** across all three feature representations.
-
-### 2. Custom MLP Validation — Gradient Checking (`gradient_checking.ipynb`)
-Implemented a Multi-Layer Perceptron from scratch in NumPy (`src/mlp.py`) and verified analytical backpropagation against numerical **Finite-Difference Approximation** ($\epsilon = 10^{-7}$) on a lightweight `[128, 64]` network using a 3-image mini-batch.
-
-### 3. Weight Initialization Study (`mlp_scratch_initialization.ipynb`)
-Benchmarked 5 initialization strategies (`zeros`, `random`, `Xavier`, `he`, `optimal`) on a balanced subset ($15,000$ train / $3,000$ test) with PCA ($53$ components) and a `[128, 128]` ReLU architecture.
-
-### 4. Universal Approximation Theorem & Capacity Analysis (`uat_studies.ipynb`)
-Evaluated a single-hidden-layer PyTorch MLP without regularization across widths $[8, 16, 32, 64, 128, 256, 512, 1024]$ on the balanced PCA subset.
-
-### 5. 5-Fold Stratified CV Grid Search & Ablation Study (`grid_search.ipynb`)
-Executed an exhaustive **108-configuration** Grid Search using **5-Fold Stratified Cross-Validation** on a $5,000$-sample imbalanced subset, testing:
-* **Feature Extraction:** `['flatten', 'pca', 'resnet']`
-* **Hidden Layers:** `[[64, 64], [128, 128], [256, 256], [256, 128, 64]]`
-* **Learning Rate:** $[10^{-2}, 10^{-3}, 10^{-4}]$
-* **Weight Decay ($L_2$):** $[10^{-3}, 10^{-4}, 10^{-5}]$
-
-All feature scaling and PCA projections were fitted strictly **inside** each CV fold to prevent data leakage.
-
-### 6. Optimal PyTorch MLP Training & Evaluation (`optimal_mlp.ipynb`)
-Trained the winning configuration on the full imbalanced SVHN dataset ($68,257$ train / $5,000$ stratified validation / $26,032$ official test) using:
-* **Class-Weighted Cross-Entropy Loss** to counter SVHN class imbalance
-* **Adam Optimizer** with explicit $L_2$ Weight Decay ($0.001$)
-* **Cosine Annealing with Warm Restarts (SGDR)** ($T_0 = 15$, $60$ total epochs = $4$ complete cycles)
-* **Macro F1-Based Model Checkpointing** to retain the best weights across learning rate restarts
-
-
-### 7. Label Poisoning & Noise Robustness Study (`label_poisoning.ipynb`)
-Evaluated the degradation and noise-memorization dynamics of the Optimal MLP when injecting synthetic uniform label noise at levels **$[0\%, 10\%, 20\%, 40\%, 60\%]$** into the training labels while evaluating strictly on the **clean official test set** ($26,032$ images).
 
 ---
 
 ## Getting Started
 
-### Prerequisites
-Install the required Python packages (Python 3.10+ recommended):
+### Requirements
+Python 3.10+ is recommended. Install the main dependencies with:
 
 ```bash
-pip install numpy pandas matplotlib seaborn scikit-learn torch torchvision tqdm jupyter
+pip install numpy pandas matplotlib seaborn scikit-learn torch torchvision optuna cvxopt joblib jupyter
 ```
 
-### Running the Experiments
-1. Clone the repository:
+### Running the Notebooks
+1. Clone the repository and open Jupyter from the project root:
    ```bash
    git clone <your-repo-url>
-   cd <your-repo-name>
-   ```
-2. Launch Jupyter Notebook / Lab from the project root:
-   ```bash
+   cd Neural_Networks_Fundamentals
    jupyter notebook
    ```
-3. Run the notebooks inside the `notebooks/` directory in order. The SVHN dataset is automatically downloaded to `data/raw/` via `torchvision.datasets.SVHN` on the first run.
+2. Open the notebooks inside `Multi_layer_perceptron/notebooks/`, `svm/`, or `masked_autoencoder/`.
+3. The SVHN dataset is downloaded automatically on the first run via `torchvision.datasets.SVHN` and reused across projects.
 
 ---
 
 ## Documentation
 
-All theoretical background (Gradient Checking, Initialization theory, Universal Approximation Theorem, Adam, SGDR, Class Weighting, and Label Poisoning), learning curves, confusion/qualitative plots, and full discussions are documented in [`neural_networks_report.pdf`](./neural_networks_report.pdf).
+Each module includes its own technical report with full methodology, tables, learning curves, visual examples, and discussion:
+- **MLP Study:** [`mlp_doc.pdf`](./Multi_layer_perceptron/mlp_doc.pdf)
+- **SVM Study:** [`svc_doc.pdf`](./svm/svc_doc.pdf)
+- **MAE Study:** [`maskedautoencoder_doc.pdf`](./masked_autoencoder/maskedautoencoder_doc.pdf)
